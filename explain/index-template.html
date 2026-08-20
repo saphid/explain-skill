@@ -1,0 +1,625 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="robots" content="noindex, nofollow, noarchive">
+  <meta name="referrer" content="no-referrer">
+  <title>Report archive</title>
+  <script>
+    /* Runs before first paint so the theme never flashes. Keep it in <head>. */
+    (() => {
+      /* ?theme=light|dark forces a theme — used for automated verification. */
+      const forced = new URLSearchParams(location.search).get("theme");
+      let stored = null;
+      try { stored = localStorage.getItem("blueprint-theme"); } catch {}
+      const system = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+      document.documentElement.dataset.theme = forced || stored || system;
+    })();
+  </script>
+  <style>
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap");
+
+/* ---- palette ----------------------------------------------------------
+   Dark is the default. The inline <head> script sets data-theme from
+   localStorage or the system preference before first paint; the light
+   block below is the only override. Never hardcode a hex outside here —
+   inline SVG included. ------------------------------------------------ */
+:root {
+  color-scheme: dark;
+
+  /* background ramp, darkest to lightest: sunken · bg · tint · inset · hover · raised */
+  --bg-sunken: #000;
+  --bg: #050505;
+  --bg-tint: #0a0a09;
+  --bg-inset: #0d0d0d;
+  --bg-hover: #141414;
+  --bg-raised: #1b1b19;
+  --bg-translucent: rgba(5, 5, 5, .96);
+  --track: #111;
+
+  --fg: #d6d3cc;
+  --fg-strong: #f1efe8;
+  --fg-muted: #8b8983;
+  --fg-faint: #7a7872;
+
+  --line: #222;
+  --line-strong: #3d3d3d;
+
+  --accent: #7b96ff;
+  --ok: #6fcf8f;
+  --warn: #e8b866;
+  --danger: #ff7b72;
+
+  /* diagram series, ramping toward the accent */
+  --series-1: #44527f;
+  --series-2: #566ba9;
+  --series-3: #7b96ff;
+  --series-4: #817b9f;
+  --on-fill: #f1efe8;    /* label sitting on a series bar */
+  --on-accent: #050505;  /* label sitting on the accent bar */
+
+  /* theme-independent */
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, transparent);
+  --hatch: repeating-linear-gradient(-45deg, transparent, transparent 8px, var(--line) 8px, var(--line) 9px);
+  --mono: "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace;
+  --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* background ramp, lightest page to deepest surface — warm greige paper,
+     not white. Separation from #fff comes from lightness (~1.28:1), not
+     hue: subtle off-whites flatten to pure white on cool-white-point
+     external monitors, but a genuinely darker page survives any display.
+     Don't lighten it back toward #f4f1e9. */
+  --bg-sunken: #ddd6c8;
+  --bg: #e8e3d9;
+  --bg-tint: #e3ddd1;
+  --bg-inset: #dfd8ca;
+  --bg-hover: #d6cebc;
+  --bg-raised: #cdc4af;
+  --bg-translucent: rgba(232, 227, 217, .96);
+  --track: #dbd4c4;
+
+  --fg: #3d3b35;
+  --fg-strong: #14130f;
+  --fg-muted: #5c5a52;
+  --fg-faint: #67635a;
+
+  --line: #d0c9b8;
+  --line-strong: #a09a8a;
+
+  --accent: #3849b8;
+  --ok: #256a41;
+  --warn: #7d540d;
+  --danger: #a52f27;
+
+  --series-1: #6a739b;
+  --series-2: #4f5d9e;
+  --series-3: #3849b8;
+  --series-4: #6f6890;
+  --on-fill: #fff;
+  --on-accent: #fff;
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
+body { margin: 0; min-height: 100vh; overflow-x: clip; background: var(--bg); color: var(--fg); font: 400 1rem/1.75 var(--sans); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+a { color: inherit; }
+button { color: inherit; font: inherit; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
+
+/* ---- ruled page grid: rail | content, hairlines run the full height ---- */
+.page-grid { display: grid; grid-template-columns: minmax(1rem, 1fr) 13rem minmax(0, 56rem) minmax(1rem, 1fr); }
+.topbar { position: relative; z-index: 20; border-bottom: 1px solid var(--line); background: var(--bg-translucent); }
+.topbar-grid::before, .hatch-grid::before { content: ""; grid-area: 1 / 2; border-left: 1px solid var(--line); pointer-events: none; }
+.topbar-row { grid-column: 3; min-height: 3rem; display: flex; align-items: stretch; justify-content: space-between; border-inline: 1px solid var(--line); }
+.wordmark { display: inline-flex; align-items: center; gap: .55rem; padding: 0 1.75rem; color: var(--fg-strong); font: 600 .7rem/1 var(--mono); letter-spacing: .18em; text-decoration: none; }
+.wordmark-mark { color: var(--accent); font-size: .8rem; }
+.top-actions { display: flex; align-items: stretch; }
+.top-action { display: inline-flex; align-items: center; padding: 0 1rem; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--fg-muted); cursor: pointer; font: 400 .62rem/1 var(--mono); letter-spacing: .16em; text-decoration: none; }
+.top-action:hover, .top-action:focus-visible { color: var(--fg-strong); background: var(--bg-hover); outline-offset: -1px; }
+.hatch { height: 1.4rem; border-bottom: 1px solid var(--line); background: var(--hatch); }
+.hatch-grid { height: 100%; }
+.hatch-cell { grid-column: 3; height: 100%; border-inline: 1px solid var(--line); }
+.body-grid { align-items: stretch; min-height: calc(100vh - 4.4rem); }
+
+/* ---- sticky rail ---- */
+.rail { grid-column: 2; min-width: 0; border-left: 1px solid var(--line); }
+.rail-sticky { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; scrollbar-width: none; }
+.rail-sticky::-webkit-scrollbar { display: none; }
+.rail-block { padding: 1.1rem; border-bottom: 1px solid var(--line); }
+.rail-label, .kicker { margin: 0 0 .75rem; color: var(--fg-faint); font: 400 .68rem/1.4 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.outline-list { display: flex; flex-direction: column; border-left: 1px solid var(--line); }
+.outline-link { margin-left: -1px; padding: .25rem 0 .25rem .75rem; border-left: 1px solid transparent; color: var(--fg-muted); font: 400 .75rem/1.45 var(--mono); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.outline-link[data-level="3"] { padding-left: 1.45rem; color: var(--fg-faint); }
+.outline-link:hover, .outline-link.active { color: var(--fg-strong); border-left-color: var(--accent); }
+.rail-text { margin: 0; color: var(--fg-muted); font-size: .8rem; line-height: 1.55; overflow-wrap: anywhere; }
+.rail-text + .rail-text { margin-top: .45rem; }
+.rail-metric { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin: 0; padding: .22rem 0; color: var(--fg-muted); font: 400 .66rem/1.5 var(--mono); }
+.rail-metric span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rail-metric + .rail-metric { border-top: 1px solid var(--line); }
+.rail-metric b { color: var(--fg-strong); font-weight: 600; white-space: nowrap; }
+.rail-metric b.good { color: var(--ok); }
+.rail-metric b.bad { color: var(--danger); }
+.rail-metric b.warn { color: var(--warn); }
+.rail-artifact { display: flex; align-items: baseline; gap: .45rem; padding: .3rem 0; color: var(--fg-muted); font: 400 .68rem/1.5 var(--mono); text-decoration: none; }
+.rail-artifact + .rail-artifact { border-top: 1px solid var(--line); }
+.rail-artifact .ext { flex: none; padding: 0 .3rem; border: 1px solid var(--line-strong); color: var(--fg-faint); font-size: .56rem; letter-spacing: .1em; }
+.rail-artifact .name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.rail-artifact::after { content: "↓"; flex: none; color: var(--fg-faint); }
+.rail-artifact:hover { color: var(--fg-strong); }
+.rail-artifact:hover::after, .rail-artifact:hover .ext { color: var(--accent); border-color: var(--accent); }
+
+/* ---- document flow: prose inside --pad, blocks bleed past it ---- */
+.content { --pad: min(1.4rem, 5vw); grid-column: 3; min-width: 0; padding: 1.4rem var(--pad) 3rem; border-inline: 1px solid var(--line); }
+.document-flow { min-width: 0; }
+h1, h2, h3 { color: var(--fg-strong); font-family: var(--mono); text-wrap: pretty; scroll-margin-top: 5rem; }
+h1 { margin: 0 calc(-1 * var(--pad)) 1.4rem; padding: 0 var(--pad) 1.4rem; border-bottom: 1px solid var(--line); font-size: clamp(1.35rem, 3vw, 1.5rem); font-weight: 600; line-height: 1.35; letter-spacing: -.02em; }
+h2 { margin: 1.4rem calc(-1 * var(--pad)); padding: 0 var(--pad); font-size: 1.15rem; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+h2::before { content: ""; display: block; height: 1.1rem; margin: 0 calc(-1 * var(--pad)) 1.4rem; border-block: 1px solid var(--line); background: var(--hatch); }
+.document-flow > section:first-of-type h2::before { display: none; }
+h3 { margin: 1.8rem 0 .7rem; font-size: 1rem; font-weight: 600; line-height: 1.45; }
+/* Prose measure stays readable: paragraphs cap at ~72ch while tables,
+   charts, diffs, and pre keep the full column. Structural p's (titles,
+   colophon) span fully so their border rules reach the column lines. */
+p, ul, ol, blockquote { max-width: 72ch; }
+.diff-title, .diagram-title, .colophon, .source { max-width: none; }
+p { margin: 1rem 0; text-wrap: pretty; }
+.lede { color: var(--fg); font-size: 1.02rem; }
+strong { color: var(--fg-strong); font-weight: 600; }
+ul, ol { margin: .9rem 0; padding-left: 1.4rem; }
+li { margin: .3rem 0; }
+li::marker { color: var(--fg-faint); }
+code, pre { font-family: var(--mono); }
+code { padding: .1em .35em; border-radius: 2px; background: var(--bg-hover); color: var(--fg-strong); font-size: .85em; }
+pre { margin: 1.4rem calc(-1 * var(--pad)); padding: 1rem var(--pad); overflow-x: auto; border-block: 1px solid var(--line); background: var(--bg-inset); color: var(--fg); font-size: .82rem; line-height: 1.7; }
+pre code { padding: 0; background: transparent; color: inherit; font-size: 1em; }
+blockquote, .callout { margin: 1.2rem 0; padding: .1rem 0 .1rem 1rem; border-left: 2px solid var(--line-strong); color: var(--fg-muted); }
+.callout { border-left-color: var(--accent); color: var(--fg); }
+
+/* ---- tables ---- */
+.table-wrap { margin: 1.4rem calc(-1 * var(--pad)); overflow-x: auto; border-block: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; background: var(--bg-tint); font-size: .85rem; }
+tbody tr:hover { background: var(--bg-hover); }
+th, td { padding: .55rem .7rem; border: 1px solid var(--line); text-align: left; vertical-align: top; }
+th:first-child, td:first-child { border-left: 0; padding-left: var(--pad); }
+th:last-child, td:last-child { border-right: 0; padding-right: var(--pad); }
+th { background: var(--bg-raised); color: var(--fg-strong); font: 500 .72rem/1.45 var(--mono); white-space: nowrap; }
+
+/* ---- diagrams ---- */
+.diagram { margin: 1.4rem calc(-1 * var(--pad)); padding: 1.2rem var(--pad); overflow-x: auto; border-block: 1px solid var(--line); background: var(--bg-inset); }
+.diagram svg { display: block; width: 100%; min-width: 43rem; height: auto; font-family: var(--mono); }
+.diagram-title { margin: 0 0 .35rem; color: var(--fg-strong); font: 500 .78rem/1.45 var(--mono); }
+.diagram-note, .caption { margin: .35rem 0 0; color: var(--fg-muted); font-size: .78rem; line-height: 1.55; }
+.source { margin: .35rem 0 0; color: var(--fg-faint); font: 400 .68rem/1.6 var(--mono); }
+.table-wrap + .source, .diagram + .source, pre + .source { margin-top: -.9rem; margin-bottom: 1.4rem; }
+.legend { display: flex; flex-wrap: wrap; gap: .45rem 1rem; margin: .8rem 0 0; color: var(--fg-muted); font: 400 .7rem/1.4 var(--mono); }
+.legend span { display: inline-flex; align-items: center; gap: .38rem; }
+.legend i { width: .65rem; height: .65rem; border-radius: 1px; background: var(--legend, var(--accent)); }
+
+/* ---- chart hover ----
+   Any element inside .diagram carrying data-tip gets a hover highlight and
+   a fixed-position tooltip (the skeleton script positions #chart-tip). */
+.diagram [data-tip] { cursor: help; }
+.diagram [data-tip]:hover { filter: brightness(1.22); }
+.diagram rect[data-guide]:hover { fill: var(--accent-soft); filter: none; }
+.hover-guide line { stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.hover-guide circle { fill: var(--accent); stroke: var(--bg-inset); stroke-width: 1.5; }
+.chart-tip { position: fixed; z-index: 60; max-width: 22rem; padding: .45rem .65rem; border: 1px solid var(--line-strong); background: var(--bg-raised); color: var(--fg-strong); font: 400 .68rem/1.55 var(--mono); white-space: pre-line; pointer-events: none; visibility: hidden; }
+
+/* ---- headline metrics ---- */
+.metric-line { display: flex; flex-wrap: wrap; gap: 0; margin: 1.35rem calc(-1 * var(--pad)); border-block: 1px solid var(--line); }
+
+/* ---- code diffs ----
+   Preferred: @pierre/diffs rendered into .diff-block (see SKILL.md).
+   Fallback when the doc must stay fully offline: pre.diff with one span
+   per line, classed add / del / hunk. */
+.diff-block { margin: 1.4rem calc(-1 * var(--pad)); border-block: 1px solid var(--line); background: var(--bg-inset); font-size: .8rem; }
+.diff-block .diff-title { display: flex; align-items: center; gap: 1rem; margin: 0; padding: .55rem var(--pad); border-bottom: 1px solid var(--line); color: var(--fg-strong); font: 500 .72rem/1.45 var(--mono); }
+.diff-toggle { align-self: stretch; margin-left: auto; padding: 0 0 0 1rem; border: 0; border-left: 1px solid var(--line); background: transparent; color: var(--fg-muted); cursor: pointer; font: 400 .62rem/1 var(--mono); letter-spacing: .16em; text-transform: uppercase; }
+.diff-toggle:hover, .diff-toggle:focus-visible { color: var(--fg-strong); }
+.diff-note { margin: 0; padding: .45rem var(--pad); border-block: 1px solid var(--line); background: var(--bg-tint); color: var(--fg-muted); font: 400 .72rem/1.55 var(--mono); }
+.diff-note::before { content: "// "; color: var(--accent); }
+.diff-block pre { margin: 0; border-block: 0; background: transparent; }
+pre.diff span { display: block; margin: 0 calc(-1 * var(--pad)); padding: 0 var(--pad); }
+pre.diff .add { background: color-mix(in srgb, var(--ok) 13%, transparent); color: var(--fg-strong); }
+pre.diff .del { background: color-mix(in srgb, var(--danger) 11%, transparent); color: var(--fg-muted); }
+pre.diff .hunk { color: var(--accent); }
+.metric { flex: 1 1 11rem; min-width: 0; padding: .8rem var(--pad); border-right: 1px solid var(--line); background: var(--bg-tint); }
+.metric:hover { background: var(--bg-hover); }
+.metric:last-child { border-right: 0; }
+.metric-value { display: block; color: var(--fg-strong); font: 600 1.15rem/1.25 var(--mono); }
+.metric-label { display: block; margin-top: .25rem; color: var(--fg-muted); font: 400 .68rem/1.45 var(--mono); text-transform: uppercase; letter-spacing: .08em; }
+
+/* ---- verdict colors ---- */
+.good { color: var(--ok); }
+.warn { color: var(--warn); }
+.bad { color: var(--danger); }
+.nowrap { white-space: nowrap; }
+
+/* ---- numbers: digits align in columns and metrics ---- */
+.metric-value, .rail-metric b, th, td { font-variant-numeric: tabular-nums; }
+
+/* ---- status chips: uppercase mono state markers ---- */
+.chip { display: inline-block; vertical-align: baseline; padding: .05rem .45rem; border: 1px solid var(--line-strong); color: var(--fg-muted); font: 500 .6rem/1.6 var(--mono); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+.chip.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.chip.warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.chip.bad { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.chip.accent { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
+
+/* ---- collapsed details: appendix (raw evidence at the foot) and
+   primer (skippable background between the lede and the first section) ---- */
+details.appendix, details.primer { margin: 1.4rem calc(-1 * var(--pad)); border-block: 1px solid var(--line); background: var(--bg-tint); }
+details.appendix > summary, details.primer > summary { padding: .6rem var(--pad); cursor: pointer; color: var(--fg-muted); font: 500 .68rem/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; list-style: none; }
+details.appendix > summary::-webkit-details-marker, details.primer > summary::-webkit-details-marker { display: none; }
+details.appendix > summary::before, details.primer > summary::before { content: "+ "; color: var(--accent); }
+details.appendix[open] > summary::before, details.primer[open] > summary::before { content: "− "; }
+details.appendix > summary:hover, details.primer > summary:hover { background: var(--bg-hover); color: var(--fg-strong); }
+details.appendix pre, details.appendix .table-wrap, details.primer pre, details.primer .table-wrap { margin: 0; border-block-end: 0; border-top: 1px solid var(--line); }
+details.appendix p, details.appendix .source, details.primer p, details.primer ul, details.primer ol { margin: .6rem var(--pad) .9rem; }
+
+/* ---- glossary: domain-term definitions before the self-check.
+   A term's first occurrence in body prose is an a.term linking to its row;
+   the definition rides data-tip so hover answers in place (the skeleton's
+   tooltip script binds .term). Dotted underline, not the accent link
+   style: the mark says "definition available", not "navigation". ---- */
+a.term { color: inherit; cursor: help; text-decoration: underline dotted var(--fg-faint); text-decoration-thickness: 1px; text-underline-offset: .22em; }
+a.term:hover, a.term:focus-visible { color: var(--fg-strong); text-decoration-color: var(--accent); }
+dl.glossary { margin: 1.4rem calc(-1 * var(--pad)); border-block: 1px solid var(--line); background: var(--bg-tint); font-size: .85rem; }
+.gloss-row { display: grid; grid-template-columns: 10rem 1fr; gap: 1rem; padding: .55rem var(--pad); scroll-margin-top: 5rem; }
+.gloss-row + .gloss-row { border-top: 1px solid var(--line); }
+.gloss-row:target { background: var(--accent-soft); }
+.gloss-row dt { margin: 0; color: var(--fg-strong); font: 500 .78rem/1.7 var(--mono); }
+.gloss-row dd { margin: 0; color: var(--fg-muted); max-width: 62ch; }
+@media (max-width: 699px) { .gloss-row { grid-template-columns: 1fr; gap: .15rem; } }
+
+/* ---- quiz: the ungraded five-question self-check before the colophon.
+   First click on an option answers the question: the pick is marked right
+   or wrong, the correct option is revealed, the why appears, and the
+   question locks. No score is kept anywhere. ---- */
+.quiz { margin: 1.4rem calc(-1 * var(--pad)); border-block: 1px solid var(--line); background: var(--bg-tint); }
+.quiz-title { margin: 0; padding: .6rem var(--pad); border-bottom: 1px solid var(--line); color: var(--fg-muted); font: 500 .68rem/1.5 var(--mono); letter-spacing: .14em; text-transform: uppercase; }
+.quiz-q { padding: .95rem var(--pad) 1.15rem; }
+.quiz-q + .quiz-q { border-top: 1px solid var(--line); }
+.quiz-stem { margin: 0 0 .65rem; color: var(--fg-strong); }
+.quiz-opts { display: grid; gap: .45rem; max-width: 72ch; }
+.quiz-opt { padding: .45rem .7rem; border: 1px solid var(--line); background: var(--bg-inset); color: var(--fg); cursor: pointer; text-align: left; font: 400 .78rem/1.6 var(--mono); }
+.quiz-q:not(.answered) .quiz-opt:hover, .quiz-q:not(.answered) .quiz-opt:focus-visible { background: var(--bg-hover); color: var(--fg-strong); }
+.quiz-q.answered .quiz-opt { cursor: default; color: var(--fg-faint); }
+.quiz-q.answered .quiz-opt.is-right { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.quiz-q.answered .quiz-opt.is-wrong { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 45%, transparent); }
+.quiz-opt.is-right::before { content: "✓ "; }
+.quiz-opt.is-wrong::before { content: "✕ "; }
+.quiz-why { margin: .65rem 0 0; max-width: 72ch; color: var(--fg-muted); font-size: .8rem; line-height: 1.6; }
+.quiz-why::before { content: "// "; color: var(--accent); font-family: var(--mono); }
+
+/* ---- colophon: document provenance footer ---- */
+.colophon { margin: 2.5rem calc(-1 * var(--pad)) 0; padding: .8rem var(--pad) 0; border-top: 1px solid var(--line); color: var(--fg-faint); font: 400 .68rem/1.7 var(--mono); }
+.colophon a { color: var(--fg-muted); }
+
+/* ---- heading anchors: hover a heading to grab its link ---- */
+.anchor-link { margin-left: .55rem; color: var(--fg-faint); font-size: .8em; font-weight: 400; text-decoration: none; opacity: 0; }
+h2:hover .anchor-link, h3:hover .anchor-link, .anchor-link:focus-visible { opacity: 1; }
+.anchor-link:hover { color: var(--accent); }
+
+.reading-progress { position: fixed; z-index: 50; inset: 0 0 0 auto; width: 4px; background: var(--track); pointer-events: none; }
+.reading-progress-fill { width: 100%; height: 100%; transform: scaleY(0); transform-origin: top; background: var(--line-strong); }
+
+@media (max-width: 1159px) {
+  .page-grid { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
+  .rail { display: none; }
+  .topbar-row, .hatch-cell, .content { border-inline: 0; }
+}
+@media (max-width: 699px) {
+  .top-action[data-optional] { display: none; }
+  .wordmark { padding-inline: 1.25rem; }
+  .content { padding-top: 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+@media print {
+  .topbar, .hatch, .rail, .reading-progress { display: none; }
+  .content { border-inline: 0; }
+}
+
+/* ---- archive index: date group rows (added by build-index-template.py) ---- */
+tr.date-row th { background: var(--bg-inset); color: var(--fg-muted); font: 500 .62rem/1.6 var(--mono); letter-spacing: .16em; }
+tbody tr.date-row:hover { background: var(--bg-inset); }
+
+  </style>
+</head>
+<body>
+  <div class="reading-progress" aria-hidden="true"><div class="reading-progress-fill"></div></div>
+  <div class="chart-tip" id="chart-tip" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="page-grid topbar-grid">
+      <div class="topbar-row">
+        <!-- Wordmark: one glyph + one uppercase word naming the document class (PLAN, REPORT, SPEC, RFC). -->
+        <a class="wordmark" href="#top"><span class="wordmark-mark">◆</span> ARCHIVE</a>
+        <nav class="top-actions" aria-label="Document actions">
+          <button class="top-action" type="button" id="toggle-theme" aria-live="polite">LIGHT</button>
+          <button class="top-action" type="button" id="copy-link">COPY LINK</button>
+          <a class="top-action" data-optional href="#top">TOP</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <div class="hatch" aria-hidden="true">
+    <div class="page-grid hatch-grid"><div class="hatch-cell"></div></div>
+  </div>
+
+  <div class="page-grid body-grid">
+    <aside class="rail" aria-label="Document rail">
+      <div class="rail-sticky">
+        <div class="rail-block" id="outline-block">
+          <p class="rail-label">Outline</p>
+          <nav class="outline-list" id="outline-list" aria-label="Document outline"></nav>
+        </div>
+        <div class="rail-block" id="rail-metrics-block" hidden>
+          <p class="rail-label">Key figures</p>
+          <div id="rail-metrics"></div>
+        </div>
+        <div class="rail-block" id="rail-artifacts-block" hidden>
+          <p class="rail-label">Artifacts</p>
+          <nav id="rail-artifacts" aria-label="Referenced artifacts"></nav>
+        </div>
+        <div class="rail-block">
+          <p class="rail-label">Document</p>
+          <p class="rail-text" id="rail-title"></p>
+          <p class="rail-text" id="rail-status"></p>
+        </div>
+      </div>
+    </aside>
+
+    <main class="content" id="document">
+      <article class="document-flow">
+        <p class="kicker">Private · Archive · Regenerated on deploy</p>
+        <h1 id="top">Every report published through the explain deploy hook, newest first</h1>
+        <p class="lede">This index lists <strong>__COUNT__ reports</strong> from <strong>__PROJECTS__ projects</strong>, stored at <code>__LOCATION__</code>. __DETAIL__ The list regenerates every time the deploy hook publishes a report.</p>
+
+        <div class="metric-line" aria-label="Archive figures">
+          <div class="metric"><span class="metric-value">__COUNT__</span><span class="metric-label">reports</span></div>
+          <div class="metric"><span class="metric-value">__PROJECTS__</span><span class="metric-label">projects</span></div>
+          <div class="metric"><span class="metric-value">__LATEST__</span><span class="metric-label">latest</span></div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Report</th><th>Project</th></tr></thead>
+            <tbody>
+__ROWS__
+            </tbody>
+          </table>
+        </div>
+        <p class="source">Source: __SOURCE__</p>
+
+        <p class="colophon">Regenerated __STAMP__ · by the explain deploy hook · __LOCATION__</p>
+      </article>
+    </main>
+  </div>
+
+  <script>
+    const title = document.querySelector("h1");
+    const status = document.querySelector(".kicker");
+    document.title = title?.textContent || "Document";
+    document.getElementById("rail-title").textContent = title?.textContent || "Document";
+    document.getElementById("rail-status").textContent = status?.textContent || "";
+
+    const themeButton = document.getElementById("toggle-theme");
+    const paintTheme = () => {
+      const light = document.documentElement.dataset.theme === "light";
+      themeButton.textContent = light ? "DARK" : "LIGHT";
+      themeButton.setAttribute("aria-label", `Switch to ${light ? "dark" : "light"} theme`);
+    };
+    paintTheme();
+    themeButton.addEventListener("click", () => {
+      const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem("blueprint-theme", next); } catch {}
+      paintTheme();
+    });
+
+    /* The rail earns its width: mirror the headline metrics so key figures
+       stay visible while scrolling, and drop the outline when the document
+       is too short for it to help. */
+    const railMetrics = document.getElementById("rail-metrics");
+    const firstMetrics = [...document.querySelectorAll("#document .metric-line .metric")].slice(0, 4);
+    firstMetrics.forEach((metric) => {
+      const value = metric.querySelector(".metric-value");
+      const label = metric.querySelector(".metric-label");
+      if (!value || !label) return;
+      const row = document.createElement("p");
+      row.className = "rail-metric";
+      const name = document.createElement("span");
+      name.textContent = label.textContent;
+      const figure = document.createElement("b");
+      figure.textContent = value.textContent;
+      for (const verdict of ["good", "warn", "bad"]) {
+        if (value.classList.contains(verdict)) figure.classList.add(verdict);
+      }
+      row.append(name, figure);
+      railMetrics.appendChild(row);
+    });
+    document.getElementById("rail-metrics-block").hidden = !railMetrics.childElementCount;
+
+    /* Artifacts: every file the document references, collected into rail
+       download links. Links and images are picked up automatically by
+       extension; force-include anything else with data-artifact (empty on
+       an <a> to use its href, or data-artifact="url" on any element).
+       Override the display name with data-artifact-name. */
+    const railArtifacts = document.getElementById("rail-artifacts");
+    const ARTIFACT_EXT = /\.(zip|tar|tar\.gz|tgz|gz|7z|csv|tsv|json|jsonl|ndjson|parquet|xlsx|pdf|png|jpe?g|gif|svg|webp|mp4|txt|log|sql|patch|diff|ipynb|js|ts|sh|py|ya?ml|toml|md)(?=$|[?#])/i;
+    const seenArtifacts = new Set();
+    document.querySelectorAll("#document a[href], #document img[src], #document [data-artifact]").forEach((el) => {
+      const url = el.dataset?.artifact || el.getAttribute("href") || el.getAttribute("src") || "";
+      if (!url || url.startsWith("#") || url.startsWith("data:") || url.startsWith("javascript:")) return;
+      if (!el.hasAttribute("data-artifact") && !ARTIFACT_EXT.test(url)) return;
+      if (seenArtifacts.has(url)) return;
+      seenArtifacts.add(url);
+      const name = el.dataset.artifactName
+        || decodeURIComponent(url.split(/[?#]/)[0].split("/").pop() || url);
+      const ext = (name.match(/\.([a-z0-9]+)$/i)?.[1] || "file").toUpperCase();
+      const row = document.createElement("a");
+      row.className = "rail-artifact";
+      row.href = url;
+      row.setAttribute("download", "");
+      const tag = document.createElement("span");
+      tag.className = "ext";
+      tag.textContent = ext;
+      const label = document.createElement("span");
+      label.className = "name";
+      label.textContent = name;
+      row.append(tag, label);
+      railArtifacts.appendChild(row);
+    });
+    document.getElementById("rail-artifacts-block").hidden = !railArtifacts.childElementCount;
+
+    const outline = document.getElementById("outline-list");
+    const headings = [...document.querySelectorAll("#document h2[id], #document h3[id]")];
+    if (headings.length < 3) document.getElementById("outline-block").hidden = true;
+    const links = headings.map((heading) => {
+      const link = document.createElement("a");
+      link.className = "outline-link";
+      link.href = `#${heading.id}`;
+      link.textContent = heading.textContent;
+      link.dataset.level = heading.tagName.slice(1);
+      outline.appendChild(link);
+
+      /* hover anchor: click navigates and copies the absolute link */
+      const anchor = document.createElement("a");
+      anchor.className = "anchor-link";
+      anchor.href = `#${heading.id}`;
+      anchor.textContent = "§";
+      anchor.setAttribute("aria-label", `Copy link to ${heading.textContent}`);
+      anchor.addEventListener("click", () => {
+        const url = `${location.origin}${location.pathname}#${heading.id}`;
+        try { navigator.clipboard.writeText(url); } catch {}
+      });
+      heading.appendChild(anchor);
+      return link;
+    });
+
+    /* Chart tooltips: any [data-tip] inside a .diagram shows its text in a
+       fixed tooltip that follows the pointer. Newlines in data-tip render
+       as line breaks (white-space: pre-line). */
+    const chartTip = document.getElementById("chart-tip");
+    /* Line indicator: a hit rect carrying data-guide (the series' y at that
+       interval, in viewBox units; space-separate several ys for several
+       series) gets a dashed vertical guide plus a dot per y on hover.
+       data-guide-fill="var(--danger)" colors the dots; default accent. */
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const hideGuides = () => document.querySelectorAll(".hover-guide").forEach((g) => g.setAttribute("visibility", "hidden"));
+    const showGuide = (mark) => {
+      const svg = mark.ownerSVGElement;
+      if (!svg || mark.dataset.guide === undefined || mark.tagName !== "rect") return;
+      let guide = svg.querySelector(".hover-guide");
+      if (!guide) {
+        guide = document.createElementNS(SVG_NS, "g");
+        guide.setAttribute("class", "hover-guide");
+        guide.setAttribute("pointer-events", "none");
+        guide.appendChild(document.createElementNS(SVG_NS, "line"));
+        svg.appendChild(guide);
+      }
+      const x = mark.dataset.guideX !== undefined
+        ? +mark.dataset.guideX
+        : +mark.getAttribute("x") + +mark.getAttribute("width") / 2;
+      const line = guide.querySelector("line");
+      line.setAttribute("x1", x);
+      line.setAttribute("x2", x);
+      line.setAttribute("y1", mark.getAttribute("y"));
+      line.setAttribute("y2", +mark.getAttribute("y") + +mark.getAttribute("height"));
+      guide.querySelectorAll("circle").forEach((dot) => dot.remove());
+      mark.dataset.guide.trim().split(/\s+/).filter(Boolean).forEach((cy) => {
+        const dot = document.createElementNS(SVG_NS, "circle");
+        dot.setAttribute("cx", x);
+        dot.setAttribute("cy", cy);
+        dot.setAttribute("r", 3);
+        if (mark.dataset.guideFill) dot.style.fill = mark.dataset.guideFill;
+        guide.appendChild(dot);
+      });
+      guide.setAttribute("visibility", "visible");
+    };
+    const moveTip = (event) => {
+      const mark = event.target.closest("[data-tip]");
+      hideGuides();
+      if (!mark) { chartTip.style.visibility = "hidden"; return; }
+      chartTip.textContent = mark.dataset.tip;
+      chartTip.style.visibility = "visible";
+      const x = Math.min(event.clientX + 14, innerWidth - chartTip.offsetWidth - 8);
+      const y = Math.min(event.clientY + 14, innerHeight - chartTip.offsetHeight - 8);
+      chartTip.style.left = `${x}px`;
+      chartTip.style.top = `${y}px`;
+      showGuide(mark);
+    };
+    document.querySelectorAll(".diagram").forEach((diagram) => {
+      diagram.addEventListener("mousemove", moveTip);
+      diagram.addEventListener("mouseleave", () => { chartTip.style.visibility = "hidden"; hideGuides(); });
+    });
+
+    /* Glossary terms reuse the tooltip: hover shows the definition in
+       place, click jumps to the full glossary row. */
+    document.querySelectorAll("a.term[data-tip]").forEach((term) => {
+      term.addEventListener("mousemove", moveTip);
+      term.addEventListener("mouseleave", () => { chartTip.style.visibility = "hidden"; });
+    });
+
+    const progress = document.querySelector(".reading-progress-fill");
+    const updateProgress = () => {
+      const max = document.documentElement.scrollHeight - innerHeight;
+      const ratio = max > 0 ? Math.min(1, Math.max(0, scrollY / max)) : 0;
+      progress.style.transform = `scaleY(${ratio})`;
+    };
+
+    const activateOutline = () => {
+      if (!headings.length) return;
+      const current = headings.reduce((active, heading) =>
+        heading.getBoundingClientRect().top <= 120 ? heading : active, headings[0]);
+      links.forEach((link) => link.classList.toggle("active", link.hash === `#${current.id}`));
+    };
+
+    const updateScrollState = () => {
+      updateProgress();
+      activateOutline();
+    };
+    addEventListener("scroll", updateScrollState, { passive: true });
+    addEventListener("resize", updateProgress, { passive: true });
+    updateScrollState();
+
+    /* Self-check quiz: ungraded by design — no score is kept. The first
+       click answers a question: mark the pick, reveal the correct option
+       and the why, then lock that question. */
+    document.querySelectorAll(".quiz-q").forEach((question) => {
+      question.querySelectorAll(".quiz-opt").forEach((option) => {
+        option.addEventListener("click", () => {
+          if (question.classList.contains("answered")) return;
+          question.classList.add("answered");
+          option.classList.add(option.hasAttribute("data-correct") ? "is-right" : "is-wrong");
+          question.querySelector(".quiz-opt[data-correct]")?.classList.add("is-right");
+          const why = question.querySelector(".quiz-why");
+          if (why) why.hidden = false;
+        });
+      });
+    });
+
+    document.getElementById("copy-link").addEventListener("click", async (event) => {
+      const button = event.currentTarget;
+      try {
+        await navigator.clipboard.writeText(location.href);
+        button.textContent = "COPIED";
+      } catch {
+        button.textContent = "COPY FAILED";
+      }
+      setTimeout(() => { button.textContent = "COPY LINK"; }, 1400);
+    });
+  </script>
+</body>
+</html>

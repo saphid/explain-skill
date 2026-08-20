@@ -29,6 +29,7 @@ Style: write with Martin Kleppmann's clarity and flow, with smooth transitions b
 
 - One self-contained HTML file rendered through the [blueprint-docs](../blueprint-docs/SKILL.md) template, whose skeleton and sheet supply the primer, quiz, rail, theming, and diff components. Follow its build-mechanically rule: splice the asset files, never re-type them.
 - Save it as `explainers/YYYY-MM-DD-<slug>.html` (today's date prefix keeps the directory time-sorted) and open it with `open`.
+- Publish: run the first deploy hook found — `explainers/deploy.sh` in the project, else `~/.config/explain/deploy.sh` — with the saved file's path, and relay the URLs it prints to the user. The hook is the user's own publishing script ([deploy.example.sh](deploy.example.sh) documents the contract and ships a local-archive implementation); the local file stays either way. No hook found means local-only was intended: stop after `open`.
 
 ## Quiz
 

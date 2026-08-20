@@ -43,6 +43,14 @@ Say one of these to your agent:
 
 Each run writes `explainers/YYYY-MM-DD-<slug>.html` and opens it in your browser. The page is one file, works offline, ships both themes, and ends with the quiz.
 
+## Publish
+
+By default, each explainer stays in the repo where it was written. A deploy hook can collect them instead. After the skill saves a report, it runs the first hook it finds: `explainers/deploy.sh` in the project, then `~/.config/explain/deploy.sh`. The hook receives the file path and prints the published URLs. No hook means no publishing; the skill stops after `open`.
+
+The hook is yours to adjust. [`explain/deploy.example.sh`](explain/deploy.example.sh) is a working reference: it copies each report into one local archive directory, adds an ALL REPORTS link to each page, and rebuilds a blueprint-styled `index.html` grouped by publish date. The index page comes from [`index-template.html`](explain/index-template.html), which [`build-index-template.py`](explain/build-index-template.py) splices from the blueprint assets. Keep the template next to your hook.
+
+To publish to real hosting, replace the body of the hook and keep the contract. A private object-storage bucket behind your identity provider works well. One warning from experience: if your host serves objects through a redirect (GCS's `storage.cloud.google.com` does), emit absolute URLs for every cross-page link. Relative links resolve against the redirect target and break.
+
 ## The ideas behind it
 
 - [Understanding is the new bottleneck](https://www.geoffreylitt.com/2026/07/02/understanding-is-the-new-bottleneck.html) — Litt's written version of the talk.
